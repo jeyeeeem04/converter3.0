@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1769aa">
+<title>Laboratory Unit Converter</title>
+
+<style>
+:root{
+  --blue:#1769aa;
+  --blue2:#1e72b5;
+  --bg:#f3f6f9;
+  --line:#d6dfe6;
+  --text:#17232d;
+  --muted:#6c7a84;
+  --focus:#4c9bd1;
+}
+
+*{box-sizing:border-box}
+
+html,body{
+  margin:0;
+  padding:0;
+  min-height:100%;
+}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+
+.app{
+  width:min(1360px,100%);
+  margin:auto;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+
+/* Blue title bar */
+.header{
+  color:white;
+  background:linear-gradient(135deg,var(--blue),var(--blue2));
+  border-radius:0 0 15px 15px;
+  padding:16px 20px;
+  margin-bottom:11px;
+  box-shadow:0 3px 12px rgba(23,105,170,.15);
+}
+
+.header h1{
+  margin:0;
+  font-size:clamp(19px,2.4vw,29px);
+  line-height:1.15;
+  font-weight:800;
+}
+
+.header p{
+  margin:5px 0 0;
+  font-size:clamp(11px,1.4vw,13.5px);
+  opacity:.95;
+}
+
+/* Small controls above the table */
+.toolbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:9px;
+}
+
+.toolbar-hint{
+  font-size:11px;
+  color:var(--muted);
+  font-weight:600;
+}
+
+.toolbar-actions{
+  display:flex;
+  gap:7px;
+  margin-left:auto;
+  flex-shrink:0;
+}
+
+button{
+  min-height:36px;
+  padding:7px 13px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#fff;
+  color:#34434e;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  touch-action:manipulation;
+  white-space:nowrap;
+  transition:background .15s, border-color .15s, transform .08s;
+}
+
+button:hover{
+  background:#f8fafc;
+  border-color:#b8c6d1;
+}
+
+button:active{
+  transform:scale(.98);
+}
+
+button.primary{
+  background:var(--blue);
+  border-color:var(--blue);
+  color:white;
+}
+
+button.primary:hover{
+  background:var(--blue2);
+  border-color:var(--blue2);
+}
+
+/* Main clean two-column table (kept across desktop & mobile) */
+.converter-table{
+  width:100%;
+  background:white;
+  border:1px solid var(--line);
+  border-radius:15px;
+  overflow:hidden;
+  box-shadow:0 2px 8px rgba(25,55,80,.06);
+}
+
+.table-header,
+.test-row{
+  display:grid;
+  grid-template-columns:1.18fr 0.82fr;
+}
+
+.table-header{
+  background:#f8fafc;
+  border-bottom:1px solid var(--line);
+  color:#4f606c;
+  font-size:11px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+}
+
+.table-header > div{
+  padding:9px 15px;
+}
+
+.table-header > div:first-child{
+  border-right:1px solid var(--line);
+}
+
+.test-row{
+  min-height:84px;
+  border-bottom:1px solid var(--line);
+}
+
+.test-row:last-child{
+  border-bottom:0;
+}
+
+.input-cell,
+.result-cell{
+  padding:11px 15px;
+  min-width:0;
+}
+
+.input-cell{
+  border-right:1px solid var(--line);
+}
+
+.test-name{
+  display:block;
+  margin:0 0 6px;
+  font-size:13px;
+  line-height:1.2;
+  font-weight:750;
+  cursor:pointer;
+}
+
+.input-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 104px;
+  gap:7px;
+  align-items:center;
+}
+
+input[type="text"],select,.unit-pill{
+  width:100%;
+  height:43px;
+  border:1.5px solid #cbd6de;
+  border-radius:9px;
+  background:white;
+  color:var(--text);
+  outline:none;
+}
+
+input[type="text"]{
+  padding:7px 11px;
+  font-size:16px; /* Prevents iOS Safari auto-zoom on focus */
+  font-weight:650;
+  min-width:0;
+}
+
+input[type="text"]::placeholder{
+  color:#87939c;
+  font-weight:500;
+}
+
+select{
+  padding:7px 8px;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.unit-pill{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#f8fafc;
+  border-color:#d6dfe6;
+  color:#34434e;
+  font-size:12px;
+  font-weight:750;
+  user-select:none;
+}
+
+input[type="text"]:focus,
+select:focus{
+  border-color:var(--focus);
+  box-shadow:0 0 0 3px rgba(76,155,209,.13);
+}
+
+.result-cell{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  transition:background .15s;
+}
+
+.result-cell.has-value{
+  cursor:pointer;
+}
+
+.result-cell.has-value:hover{
+  background:#f8fbfe;
+}
+
+.result-cell.has-value:active{
+  background:#eef6fc;
+}
+
+.result-top{
+  display:flex;
+  align-items:baseline;
+  gap:5px;
+  flex-wrap:wrap;
+}
+
+.result-value{
+  font-size:20px;
+  line-height:1.05;
+  font-weight:800;
+}
+
+.result-unit{
+  color:var(--muted);
+  font-size:12px;
+  font-weight:700;
+}
+
+.copy-badge{
+  margin-left:auto;
+  font-size:10px;
+  font-weight:700;
+  color:var(--blue);
+  background:#e8f3fc;
+  padding:2px 7px;
+  border-radius:999px;
+  opacity:0;
+  transition:opacity .15s;
+}
+
+.result-cell.has-value:hover .copy-badge,
+.result-cell.copied .copy-badge{
+  opacity:1;
+}
+
+.result-ref{
+  margin-top:4px;
+  color:#7a8892;
+  font-size:11px;
+  font-weight:500;
+  line-height:1.25;
+}
+
+.result-placeholder{
+  color:#18242c;
+  font-size:21px;
+  font-weight:700;
+}
+
+.result-error{
+  color:#b42318;
+  font-size:14px;
+  font-weight:750;
+}
+
+.note{
+  margin-top:9px;
+  padding:9px 12px;
+  background:white;
+  border:1px solid var(--line);
+  border-radius:10px;
+  color:#687781;
+  font-size:10.5px;
+  line-height:1.45;
+}
+
+.footer{
+  padding:8px 0 2px;
+  text-align:center;
+  color:#77858f;
+  font-size:10.5px;
+}
+
+/* Portrait phones (iPhone & Android) — keep exact 2-column table layout */
+@media (max-width:640px){
+  .app{
+    padding:max(8px,env(safe-area-inset-top)) 8px max(12px,env(safe-area-inset-bottom)) 8px;
+  }
+
+  .header{
+    padding:12px 14px;
+    margin-bottom:8px;
+    border-radius:0 0 12px 12px;
+  }
+
+  .toolbar{
+    margin-bottom:7px;
+    gap:6px;
+  }
+
+  .toolbar-hint{
+    font-size:9.5px;
+    line-height:1.25;
+  }
+
+  button{
+    min-height:32px;
+    padding:5px 10px;
+    font-size:11px;
+    border-radius:7px;
+  }
+
+  .converter-table{
+    border-radius:12px;
+  }
+
+  .table-header,
+  .test-row{
+    grid-template-columns:1.25fr 0.75fr;
+  }
+
+  .table-header{
+    font-size:9.5px;
+  }
+
+  .table-header > div{
+    padding:7px 9px;
+  }
+
+  .test-row{
+    min-height:70px;
+  }
+
+  .input-cell,
+  .result-cell{
+    padding:8px 9px;
+  }
+
+  .test-name{
+    margin-bottom:4px;
+    font-size:11.5px;
+  }
+
+  .input-row{
+    grid-template-columns:minmax(0,1fr) 74px;
+    gap:5px;
+  }
+
+  input[type="text"],select,.unit-pill{
+    height:36px;
+    border-radius:8px;
+  }
+
+  input[type="text"]{
+    padding:5px 7px;
+    font-size:16px; /* Keep 16px so iOS Safari never auto-zooms */
+  }
+
+  input[type="text"]::placeholder{
+    font-size:12px;
+  }
+
+  select,.unit-pill{
+    padding:4px 4px;
+    font-size:10.5px;
+  }
+
+  .result-value{
+    font-size:17px;
+  }
+
+  .result-unit{
+    font-size:10.5px;
+  }
+
+  .result-ref{
+    margin-top:3px;
+    font-size:9.5px;
+  }
+
+  .copy-badge{
+    display:none;
+  }
+
+  .result-placeholder{
+    font-size:18px;
+  }
+
+  .result-error{
+    font-size:12px;
+  }
+
+  .note{
+    margin-top:7px;
+    padding:7px 9px;
+    font-size:9px;
+  }
+
+  .footer{
+    padding:6px 0 2px;
+    font-size:9px;
+  }
+}
+
+/* Landscape phones / short screens */
+@media (orientation:landscape) and (max-height:540px){
+  .app{padding:6px max(10px,env(safe-area-inset-left))}
+
+  .header{
+    padding:8px 13px;
+    margin-bottom:6px;
+    border-radius:0 0 10px 10px;
+  }
+
+  .header h1{font-size:17px}
+  .header p{font-size:10px;margin-top:2px}
+
+  .toolbar{
+    margin-bottom:5px;
+    gap:5px;
+  }
+
+  .toolbar-hint{
+    font-size:9px;
+  }
+
+  button{
+    min-height:30px;
+    padding:4px 10px;
+    font-size:10.5px;
+  }
+
+  .converter-table{
+    border-radius:10px;
+  }
+
+  .table-header{
+    font-size:8.5px;
+  }
+
+  .table-header > div{
+    padding:5px 10px;
+  }
+
+  .test-row{
+    min-height:56px;
+  }
+
+  .input-cell,
+  .result-cell{
+    padding:6px 10px;
+  }
+
+  .test-name{
+    margin-bottom:3px;
+    font-size:10.5px;
+  }
+
+  .input-row{
+    grid-template-columns:minmax(0,1fr) 82px;
+    gap:5px;
+  }
+
+  input[type="text"],select,.unit-pill{
+    height:33px;
+    border-radius:7px;
+  }
+
+  input[type="text"]{
+    padding:4px 8px;
+    font-size:16px;
+  }
+
+  select,.unit-pill{
+    padding:4px 5px;
+    font-size:10px;
+  }
+
+  .result-value{
+    font-size:15px;
+  }
+
+  .result-unit{
+    font-size:9.5px;
+  }
+
+  .result-ref{
+    margin-top:2px;
+    font-size:8.5px;
+  }
+
+  .result-placeholder{
+    font-size:17px;
+  }
+
+  .note{
+    margin-top:5px;
+    padding:5px 8px;
+    font-size:8px;
+  }
+
+  .footer{
+    padding:3px 0 0;
+    font-size:8.5px;
+  }
+}
+</style>
+</head>
+
+<body>
+<main class="app">
+
+  <header class="header">
+    <h1>Laboratory Unit Converter</h1>
+    <p>Enter a value on the left — the converted value appears automatically on the right.</p>
+  </header>
+
+  <div class="toolbar">
+    <span class="toolbar-hint">Tip: Tap any converted result to copy it individually</span>
+    <div class="toolbar-actions">
+      <button class="primary" id="clearBtn" type="button">Clear all</button>
+      <button id="copyBtn" type="button">Copy all results</button>
+    </div>
+  </div>
+
+  <section class="converter-table" aria-label="Laboratory unit converter">
+
+    <div class="table-header">
+      <div>Input</div>
+      <div>Converted</div>
+    </div>
+
+    <div class="test-row">
+      <div class="input-cell">
+        <label class="test-name" for="glucose">FBS / Glucose</label>
+        <div class="input-row">
+          <input id="glucose" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter value">
+          <input id="glucoseUnit" type="hidden" value="mmol/L">
+          <span class="unit-pill" aria-label="Input unit mmol/L">mmol/L</span>
+        </div>
+      </div>
+      <div class="result-cell" id="glucoseResult">
+        <div class="result-placeholder">—</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <div class="input-cell">
+        <label class="test-name" for="hba1c">HbA1c</label>
+        <div class="input-row">
+          <input id="hba1c" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter value">
+          <select id="hba1cUnit" aria-label="HbA1c unit">
+            <option value="%">%</option>
+            <option value="mmol/mol">mmol/mol</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-cell" id="hba1cResult">
+        <div class="result-placeholder">—</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <div class="input-cell">
+        <label class="test-name" for="totalChol">Total Cholesterol</label>
+        <div class="input-row">
+          <input id="totalChol" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter value">
+          <select id="totalCholUnit" aria-label="Total Cholesterol unit">
+            <option value="mg/dL">mg/dL</option>
+            <option value="mmol/L">mmol/L</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-cell" id="totalCholResult">
+        <div class="result-placeholder">—</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <div class="input-cell">
+        <label class="test-name" for="triglycerides">Triglycerides</label>
+        <div class="input-row">
+          <input id="triglycerides" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter value">
+          <select id="triglyceridesUnit" aria-label="Triglycerides unit">
+            <option value="mg/dL">mg/dL</option>
+            <option value="mmol/L">mmol/L</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-cell" id="triglyceridesResult">
+        <div class="result-placeholder">—</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <div class="input-cell">
+        <label class="test-name" for="hdl">HDL Cholesterol</label>
+        <div class="input-row">
+          <input id="hdl" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter value">
+          <select id="hdlUnit" aria-label="HDL Cholesterol unit">
+            <option value="mg/dL">mg/dL</option>
+            <option value="mmol/L">mmol/L</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-cell" id="hdlResult">
+        <div class="result-placeholder">—</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <div class="input-cell">
+        <label class="test-name" for="ldl">LDL Cholesterol</label>
+        <div class="input-row">
+          <input id="ldl" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter value">
+          <select id="ldlUnit" aria-label="LDL Cholesterol unit">
+            <option value="mg/dL">mg/dL</option>
+            <option value="mmol/L">mmol/L</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-cell" id="ldlResult">
+        <div class="result-placeholder">—</div>
+      </div>
+    </div>
+
+    <div class="test-row">
+      <div class="input-cell">
+        <label class="test-name" for="creatinine">Creatinine</label>
+        <div class="input-row">
+          <input id="creatinine" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter value">
+          <input id="creatinineUnit" type="hidden" value="µmol/L">
+          <span class="unit-pill" aria-label="Input unit µmol/L">µmol/L</span>
+        </div>
+      </div>
+      <div class="result-cell" id="creatinineResult">
+        <div class="result-placeholder">—</div>
+      </div>
+    </div>
+
+  </section>
+
+  <div class="note">
+    <strong>Conversion formulas:</strong>
+    Glucose: 1 mmol/L = 18 mg/dL;
+    HbA1c: mmol/mol = (NGSP % − 2.15) × 10.929;
+    Total/HDL/LDL cholesterol: 1 mmol/L = 38.67 mg/dL;
+    Triglycerides: 1 mmol/L = 88.57 mg/dL;
+    Creatinine: 1 mg/dL = 88.4 µmol/L.
+    Reference intervals shown are general adult baselines and vary by laboratory; these are unit conversions, not diagnostic interpretations.
+  </div>
+
+  <div class="footer">Laboratory Unit Converter · Works offline in your browser</div>
+</main>
+
+<script>
+(function(){
+  var converters = {
+    glucose:{
+      units:["mmol/L","mg/dL"],
+      convert:function(v,from,to){ return from===to ? v : (from==="mmol/L" ? v*18 : v/18); },
+      decimals:{"mg/dL":0,"mmol/L":2},
+      ref:{"mg/dL":"Ref (fasting): 70–99 mg/dL","mmol/L":"Ref (fasting): 3.9–5.5 mmol/L"}
+    },
+
+    hba1c:{
+      units:["%","mmol/mol"],
+      convert:function(v,from,to){
+        if(from===to) return v;
+        return from==="%" ? (v-2.15)*10.929 : (v/10.929)+2.15;
+      },
+      decimals:{"%":1,"mmol/mol":0},
+      ref:{"%":"Ref (non-diabetic): < 5.7%","mmol/mol":"Ref (non-diabetic): < 39 mmol/mol"}
+    },
+
+    totalChol:{
+      units:["mg/dL","mmol/L"],
+      convert:function(v,from,to){ return from===to ? v : (from==="mg/dL" ? v/38.67 : v*38.67); },
+      decimals:{"mg/dL":0,"mmol/L":2},
+      ref:{"mg/dL":"Desirable: < 200 mg/dL","mmol/L":"Desirable: < 5.17 mmol/L"}
+    },
+
+    triglycerides:{
+      units:["mg/dL","mmol/L"],
+      convert:function(v,from,to){ return from===to ? v : (from==="mg/dL" ? v/88.57 : v*88.57); },
+      decimals:{"mg/dL":0,"mmol/L":2},
+      ref:{"mg/dL":"Normal: < 150 mg/dL","mmol/L":"Normal: < 1.69 mmol/L"}
+    },
+
+    hdl:{
+      units:["mg/dL","mmol/L"],
+      convert:function(v,from,to){ return from===to ? v : (from==="mg/dL" ? v/38.67 : v*38.67); },
+      decimals:{"mg/dL":0,"mmol/L":2},
+      ref:{"mg/dL":"Desirable: ≥ 40 mg/dL (M), ≥ 50 mg/dL (F)","mmol/L":"Desirable: ≥ 1.03 mmol/L (M), ≥ 1.29 mmol/L (F)"}
+    },
+
+    ldl:{
+      units:["mg/dL","mmol/L"],
+      convert:function(v,from,to){ return from===to ? v : (from==="mg/dL" ? v/38.67 : v*38.67); },
+      decimals:{"mg/dL":0,"mmol/L":2},
+      ref:{"mg/dL":"Optimal: < 100 mg/dL","mmol/L":"Optimal: < 2.59 mmol/L"}
+    },
+
+    creatinine:{
+      units:["µmol/L","mg/dL"],
+      convert:function(v,from,to){ return from===to ? v : (from==="µmol/L" ? v/88.4 : v*88.4); },
+      decimals:{"mg/dL":2,"µmol/L":1},
+      ref:{"mg/dL":"Ref: 0.74–1.35 mg/dL (M), 0.59–1.04 mg/dL (F)","µmol/L":"Ref: 65–119 µmol/L (M), 52–92 µmol/L (F)"}
+    }
+  };
+
+  function parseInput(raw){
+    var normalized = String(raw || "").trim().replace(/,/g, ".");
+    if(!normalized) return null;
+    if(!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(normalized)) return NaN;
+    return Number(normalized);
+  }
+
+  function formatNumber(value,decimals){
+    return Number(value).toFixed(decimals);
+  }
+
+  function copyText(text, onSuccess){
+    if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(onSuccess).catch(function(){
+        fallbackCopy(text, onSuccess);
+      });
+    } else {
+      fallbackCopy(text, onSuccess);
+    }
+  }
+
+  function fallbackCopy(text, onSuccess){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if(ok && onSuccess) onSuccess();
+    }catch(e){}
+  }
+
+  function update(id){
+    var input = document.getElementById(id);
+    var unit = document.getElementById(id + "Unit").value;
+    var cfg = converters[id];
+    var result = document.getElementById(id + "Result");
+    var target = cfg.units[0] === unit ? cfg.units[1] : cfg.units[0];
+
+    result.classList.remove("has-value","copied");
+    delete result.dataset.copyText;
+
+    var value = parseInput(input.value);
+
+    if(value === null){
+      result.innerHTML = '<div class="result-placeholder">—</div>';
+      return;
+    }
+
+    if(!isFinite(value) || value < 0){
+      result.innerHTML = '<div class="result-error">Invalid value</div>';
+      return;
+    }
+
+    var converted = cfg.convert(value, unit, target);
+
+    if(!isFinite(converted) || converted < 0){
+      result.innerHTML = '<div class="result-error">Invalid value</div>';
+      return;
+    }
+
+    var formatted = formatNumber(converted, cfg.decimals[target]);
+    result.classList.add("has-value");
+    result.dataset.copyText = formatted + " " + target;
+
+    result.innerHTML =
+      '<div class="result-top">' +
+        '<span class="result-value">' + formatted + '</span>' +
+        '<span class="result-unit">' + target + '</span>' +
+        '<span class="copy-badge">Copy</span>' +
+      '</div>' +
+      '<div class="result-ref">' + cfg.ref[target] + '</div>';
+  }
+
+  Object.keys(converters).forEach(function(id){
+    var input = document.getElementById(id);
+    var unitEl = document.getElementById(id + "Unit");
+    var result = document.getElementById(id + "Result");
+
+    ["input", "keyup", "change"].forEach(function(evt){
+      input.addEventListener(evt, function(){ update(id); });
+    });
+
+    if(unitEl.tagName === "SELECT"){
+      unitEl.addEventListener("change", function(){ update(id); });
+    }
+
+    result.addEventListener("click", function(){
+      var text = result.dataset.copyText;
+      if(!text) return;
+      copyText(text, function(){
+        var badge = result.querySelector(".copy-badge");
+        result.classList.add("copied");
+        if(badge) badge.textContent = "Copied!";
+        setTimeout(function(){
+          result.classList.remove("copied");
+          if(badge) badge.textContent = "Copy";
+        }, 1100);
+      });
+    });
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    Object.keys(converters).forEach(function(id){
+      document.getElementById(id).value = "";
+      var unitEl = document.getElementById(id + "Unit");
+      if(unitEl.tagName === "SELECT"){
+        unitEl.selectedIndex = 0;
+      }
+      update(id);
+    });
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    var btn = document.getElementById("copyBtn");
+    var lines = [];
+
+    Object.keys(converters).forEach(function(id){
+      var input = document.getElementById(id);
+      if(input.value.trim() === "") return;
+
+      var unit = document.getElementById(id + "Unit").value;
+      var result = document.getElementById(id + "Result");
+      var value = result.querySelector(".result-value");
+      var resultUnit = result.querySelector(".result-unit");
+      var label = document.querySelector('label[for="' + id + '"]');
+      var name = label ? label.textContent : id;
+
+      if(value && resultUnit){
+        lines.push(name + ": " + input.value.trim() + " " + unit + " → " + value.textContent + " " + resultUnit.textContent);
+      }
+    });
+
+    if(!lines.length){
+      var old = btn.textContent;
+      btn.textContent = "Nothing to copy";
+      setTimeout(function(){ btn.textContent = old; }, 1200);
+      return;
+    }
+
+    var text = lines.join("\n");
+    copyText(text, function(){
+      var old = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(function(){ btn.textContent = old; }, 1200);
+    });
+  });
+})();
+</script>
+</body>
+</html>
